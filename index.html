@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<title>Kika Run – MS Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    body {
+        margin: 0;
+        background: #ffe6f2;
+        font-family: Arial;
+        text-align: center;
+        overflow: hidden;
+    }
+
+    h1 {
+        margin-top: 10px;
+        color: #cc0066;
+        font-size: 26px;
+    }
+
+    #menu, #gameScreen, #scoreboard, #aboutScreen {
+        display: none;
+    }
+
+    button {
+        background: #ff66cc;
+        border: none;
+        border-radius: 10px;
+        color: white;
+        cursor: pointer;
+    }
+
+    #game {
+        width: 100%;
+        height: 260px;
+        background: #ffb3d9;
+        position: relative;
+        overflow: hidden;
+        border-bottom: 5px solid #ff66b3;
+        margin-top: 10px;
+    }
+
+    #kika {
+        width: 50px;
+        height: 70px;
+        background: #ff66cc;
+        position: absolute;
+        bottom: 0;
+        left: 40px;
+        border-radius: 10px;
+    }
+
+    .obstacle {
+        width: 50px;
+        height: 50px;
+        position: absolute;
+        bottom: 0;
+        right: -60px;
+        border-radius: 5px;
+    }
+
+    .ball { background: #000; border-radius: 50%; }
+    .goal { background: #fff; border: 3px solid #000; }
+    .tribune { background: #663300; height: 60px; }
+
+    #timer {
+        font-size: 20px;
+        margin-top: 5px;
+    }
+
+    #message {
+        font-size: 22px;
+        margin-top: 10px;
+        font-weight: bold;
+        color: #99004d;
+    }
+
+    /* MOBILNÉ OVLÁDANIE DOLE */
+    #controls {
+        width: 100%;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        background: #ffe6f2;
+        padding: 10px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    #powerups {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 0 10px;
+    }
+
+    #powerups button {
+        width: 30%;
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    #jumpBtn {
+        width: 90%;
+        margin: 0 auto;
+        padding: 18px;
+        font-size: 20px;
+        background: #ff3385;
+    }
+
+    #difficulty {
+        font-size: 18px;
+        padding: 5px;
+        margin-top: 5px;
+    }
+
+    #scoreList {
+        font-size: 20px;
+        margin-top: 20px;
+    }
+
+    #aboutText {
+        font-size: 24px;
+        margin-top: 40px;
+        color: #cc0066;
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+
+<h1>Kika Run – MS Edition 🏆</h1>
+
+<!-- MENU -->
+<div id="menu">
+    <button style="padding:15px 40px; font-size:20px;" onclick="startGameMenu()">Štart</button>
+    <br><br>
+    <button style="padding:15px 40px; font-size:20px;" onclick="showScoreboard()">Skóre</button>
+    <br><br>
+    <button style="padding:15px 40px; font-size:20px;" onclick="showAbout()">O hre</button>
+</div>
+
+<!-- ABOUT SCREEN -->
+<div id="aboutScreen">
+    <div id="aboutText">Hra vytvorená pre Kiku ❤️</div>
+    <br>
+    <button onclick="returnToMenu()">Späť</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen">
+
+    <div>
+        <select id="difficulty">
+            <option value="easy">Ľahká</option>
+            <option value="medium">Stredná</option>
+            <option value="hard">Ťažká</option>
+        </select>
+    </div>
+
+    <div id="timer">Čas: 0 s</div>
+
+    <div id="game">
+        <div id="kika"></div>
+    </div>
+
+    <div id="message"></div>
+
+    <!-- MOBILNÉ OVLÁDANIE -->
+    <div id="controls">
+
+        <div id="powerups">
+            <button id="pu1" onclick="useSuperJump()">Super skok</button>
+            <button id="pu2" onclick="useSlowTime()">Spomalenie</button>
+            <button id="pu3" onclick="useInvincibility()">Nezraniteľnosť</button>
+            <button id="pu4" onclick="useDestroyObstacle()">Zničiť prekážku</button>
+            <button id="pu5" onclick="useTeleport()">Teleport</button>
+            <button id="pu6" onclick="useFreeze()">Zastaviť čas</button>
+        </div>
+
+        <button id="jumpBtn" onclick="jump()">SKOČ</button>
+    </div>
+
+    <button style="margin-top:10px;" onclick="restartGame()">Reštart</button>
+    <button onclick="returnToMenu()">Menu</button>
+</div>
+
+<!-- SCOREBOARD -->
+<div id="scoreboard">
+    <h2>TOP 5 výsledkov</h2>
+    <div id="scoreList"></div>
+    <button onclick="returnToMenu()">Späť</button>
+</div>
+
+<script>
+let kika = document.getElementById("kika");
+let game = document.getElementById("game");
+let timerText = document.getElementById("timer");
+let message = document.getElementById("message");
+
+let jumping = false;
+let jumpCount = 0;
+let time = 0;
+let speed = 4;
+let gameOver = false;
+
+let speedFactor = 1;
+let invincible = false;
+let freezeObstacles = false;
+let superJumpReady = false;
+
+let usedPU1 = false;
+let usedPU2 = false;
+let usedPU3 = false;
+let usedPU4 = false;
+let usedPU5 = false;
+let usedPU6 = false;
+
+let obstacles = [];
+
+document.getElementById("menu").style.display = "block";
+
+function startGameMenu() {
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("gameScreen").style.display = "block";
+    startGame();
+}
+
+function showAbout() {
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("aboutScreen").style.display = "block";
+}
+
+function returnToMenu() {
+    location.reload();
+}
+
+function showScoreboard() {
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("scoreboard").style.display = "block";
+
+    let scores = JSON.parse(localStorage.getItem("kikaScores") || "[]");
+
+    let html = "";
+    scores.slice(0, 5).forEach((s, i) => {
+        html += `<div>${i+1}. ${s} s</div>`;
+    });
+
+    document.getElementById("scoreList").innerHTML = html || "Zatiaľ žiadne skóre";
+}
+
+function saveScore(t) {
+    let scores = JSON.parse(localStorage.getItem("kikaScores") || "[]");
+    scores.push(t);
+    scores.sort((a,b)=>b-a);
+    localStorage.setItem("kikaScores", JSON.stringify(scores));
+}
+
+function jump() {
+    if (jumpCount >= 2 || gameOver) return;
+
+    jumpCount++;
+    jumping = true;
+
+    let height = parseInt(kika.style.bottom) || 0;
+    let maxHeight = superJumpReady ? 260 : 170;
+    superJumpReady = false;
+
+    let jumpSpeed = 9;
+    let fallSpeed = 8;
+
+    let upInterval = setInterval(() => {
+        if (gameOver) { clearInterval(upInterval); return; }
+        if (height < maxHeight) {
+            height += jumpSpeed;
+            kika.style.bottom = height + "px";
+        } else {
+            clearInterval(upInterval);
+
+            let downInterval = setInterval(() => {
+                if (gameOver) { clearInterval(downInterval); return; }
+                if (height > 0) {
+                    height -= fallSpeed;
+                    if (height < 0) height = 0;
+                    kika.style.bottom = height + "px";
+                } else {
+                    clearInterval(downInterval);
+                    jumping = false;
+                    jumpCount = 0;
+                }
+            }, 20);
+        }
+    }, 20);
+}
+
+function spawnObstacle() {
+    if (gameOver) return;
+
+    let obs = document.createElement("div");
+    obs.classList.add("obstacle");
+
+    let type = Math.floor(Math.random() * 3);
+    if (type === 0) obs.classList.add("ball");
+    if (type === 1) obs.classList.add("goal");
+    if (type === 2) obs.classList.add("tribune");
+
+    game.appendChild(obs);
+    obstacles.push(obs);
+
+    let move = setInterval(() => {
+        if (gameOver) {
+            clearInterval(move);
+            return;
+        }
+
+        if (!freezeObstacles) {
+            let obsX = obs.offsetLeft;
+            let kikaX = kika.offsetLeft;
+            let kikaY = parseInt(kika.style.bottom) || 0;
+
+            obs.style.left = (obsX - speed * speedFactor) + "px";
+
+            if (!invincible &&
+                obsX < kikaX + 50 &&
+                obsX > kikaX &&
+                kikaY < 50) {
+                endGame();
+                clearInterval(move);
+            }
+
+            if (obsX < -60) {
+                obs.remove();
+                obstacles = obstacles.filter(o => o !== obs);
+                clearInterval(move);
+            }
+        }
+    }, 20);
+
+    setTimeout(spawnObstacle, 800 + Math.random() * 500);
+}
+
+function startTimer() {
+    let t = setInterval(() => {
+        if (gameOver) {
+            clearInterval(t);
+            return;
+        }
+        time++;
+        timerText.innerText = "Čas: " + time + " s";
+    }, 1000);
+}
+
+function endGame() {
+    if (gameOver) return;
+    gameOver = true;
+    saveScore(time);
+
+    if (time < 10) message.innerText = "Kika, ešte trénuj 💗";
+    else if (time < 30) message.innerText = "Kika, zlepšuješ sa ✨";
+    else if (time < 60) message.innerText = "Kika, si dobrý hráč 🎮";
+    else message.innerText = "Luky je na teba hrdý ❤️";
+}
+
+function restartGame() {
+    location.reload();
+}
+
+function startGame() {
+    kika.style.bottom = "0px";
+
+    let diff = document.getElementById("difficulty").value;
+
+    if (diff === "easy") speed = 4;
+    if (diff === "medium") speed = 10;
+    if (diff === "hard") speed = 16;
+
+    spawnObstacle();
+    startTimer();
+}
+
+/* SUPER-UPY */
+
+// 1 – Super skok
+function useSuperJump() {
+    if (usedPU1 || gameOver) return;
+    usedPU1 = true;
+    superJumpReady = true;
+    document.getElementById("pu1").disabled = true;
+}
+
+// 2 – Spomalenie času
+function useSlowTime() {
+    if (usedPU2 || gameOver) return;
+    usedPU2 = true;
+    document.getElementById("pu2").disabled = true;
+
+    speedFactor = 0.4;
+    setTimeout(() => speedFactor = 1, 3000);
+}
+
+// 3 – Nezraniteľnosť
+function useInvincibility() {
+    if (usedPU3 || gameOver) return;
+    usedPU3 = true;
+    document.getElementById("pu3").disabled = true;
+
+    invincible = true;
+    kika.style.background = "#99ff99";
+    setTimeout(() => {
+        invincible = false;
+        kika.style.background = "#ff66cc";
+    }, 3000);
+}
+
+// 4 – Zničenie prekážky
+function useDestroyObstacle() {
+    if (usedPU4 || gameOver) return;
+    usedPU4 = true;
+    document.getElementById("pu4").disabled = true;
+
+    if (obstacles.length > 0) {
+        obstacles[0].remove();
+        obstacles.shift();
+    }
+}
+
+// 5 – Teleport dopredu
+function useTeleport() {
+    if (usedPU5 || gameOver) return;
+    usedPU5 = true;
+    document.getElementById("pu5").disabled = true;
+
+    let originalLeft = parseInt(kika.style.left) || 40;
+    kika.style.left = (originalLeft + 120) + "px";
+
+    setTimeout(() => {
+        kika.style.left = originalLeft + "px";
+    }, 800);
+}
+
+// 6 – Zastavenie prekážok
+function useFreeze() {
+    if (usedPU6 || gameOver) return;
+    usedPU6 = true;
+    document.getElementById("pu6").disabled = true;
+
+    freezeObstacles = true;
+    setTimeout(() => freezeObstacles = false, 2000);
+}
+</script>
+
+</body>
+</html>
